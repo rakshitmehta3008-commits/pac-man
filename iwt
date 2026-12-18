@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON PAC-ARENA: MULTIPLAYER</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-blue: #00e5ff;
+      --neon-pink: #ff2a85;
+      --neon-gold: #ffd700;
+      --neon-green: #00ff9d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050712;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-arcade {
+      font-family: 'Bungee', cursive;
+      letter-spacing: 0.04em;
+    }
+
+    .font-hud {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .title-glow {
+      text-shadow:
+        0 0 14px rgba(0, 229, 255, 0.85),
+        0 0 32px rgba(255, 42, 133, 0.6),
+        3px 3px 0px #090c1a;
+    }
+
+    .glass-panel {
+      background: rgba(8, 12, 26, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-neon-gold {
+      background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+      color: #090b14;
+      box-shadow: 0 0 22px rgba(255, 215, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn-neon-gold:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.75);
+      filter: brightness(1.06);
+    }
+    .btn-neon-gold:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-neon-cyan {
+      background: linear-gradient(135deg, #00e5ff 0%, #0077ff 100%);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-neon-cyan:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.75);
+    }
+
+    .btn-neon-pink {
+      background: linear-gradient(135deg, #ff2a85 0%, #b5179e 100%);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(255, 42, 133, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-neon-pink:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 28px rgba(255, 42, 133, 0.75);
+    }
+
+    .mode-card {
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(13, 18, 36, 0.7);
+    }
+    .mode-card.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(255, 42, 133, 0.2));
+      border-color: #00e5ff;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.35);
+    }
+
+    .skin-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .skin-btn.selected {
+      transform: scale(1.16);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.4); border-radius: 4px; }
+
+    #gameContainer {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Background & Maze Canvas -->
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- Global Toast Banner -->
+  <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] hidden glass-panel px-5 py-2 rounded-full border border-cyan-400/60 text-xs sm:text-sm font-bold text-cyan-200 shadow-2xl pointer-events-none">
+    Copied!
+  </div>
+
+  <!-- ==================== IN-GAME HUD OVERLAY ==================== -->
+  <div id="hudOverlay" class="fixed inset-0 pointer-events-none hidden z-20 p-2.5 sm:p-3.5 flex flex-col justify-between">
+    <!-- Top HUD Bar -->
+    <div class="flex justify-between items-start gap-2">
+      <!-- Left: Player 1 / Local Player Card -->
+      <div class="flex flex-col gap-2 items-start">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 min-w-[180px] sm:min-w-[230px] border-l-4 border-amber-400">
+          <div class="flex justify-between items-center gap-2">
+            <span id="hudP1Name" class="font-hud text-xs font-black text-amber-300 truncate max-w-[110px]">PLAYER 1</span>
+            <span id="hudP1Lives" class="text-xs tracking-widest text-amber-400">●●●</span>
+          </div>
+          <div class="flex justify-between items-baseline mt-0.5">
+            <span id="hudP1Score" class="font-hud text-xl sm:text-2xl font-black text-white">0</span>
+            <span id="hudP1Combo" class="text-[10px] font-hud font-bold text-cyan-300 hidden">x2 COMBO</span>
+          </div>
+          <!-- Power Timer Bar -->
+          <div id="hudP1PowerWrap" class="hidden mt-1.5 flex items-center gap-1.5">
+            <span class="text-[9px] font-hud text-pink-400 font-bold w-8">PWR</span>
+            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hudP1PowerBar" class="h-full bg-gradient-to-r from-pink-500 to-cyan-400" style="width: 100%"></div>
+            </div>
+          </div>
+          <!-- Speed Dash Cooldown Bar -->
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <span class="text-[9px] font-hud text-cyan-300 font-bold w-8">DASH</span>
+            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hudP1DashBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-75" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Event Feed -->
+        <div id="onlineEventFeed" class="hidden flex flex-col gap-1 max-w-[240px]"></div>
+      </div>
+
+      <!-- Center: Level, Room Badge & Controls -->
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="flex flex-wrap justify-center items-center gap-1.5 pointer-events-auto">
+          <button id="pauseBtn" class="glass-panel px-3 py-1.5 rounded-xl text-xs font-bold text-amber-300 hover:bg-slate-800/90 transition cursor-pointer">
+            ☰ MENU
+          </button>
+          <div class="glass-panel px-3 py-1.5 rounded-xl text-xs font-hud font-bold text-cyan-300">
+            LVL <span id="hudLevel" class="text-white">1</span>
+          </div>
+          <button id="muteBtn" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-cyan-300 hover:bg-slate-800/90 transition cursor-pointer" title="Toggle Audio">
+            <span id="muteIcon">🔊</span>
+          </button>
+          <button id="fullscreenBtn" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800/90 transition cursor-pointer" title="Toggle Fullscreen">
+            ⛶
+          </button>
+        </div>
+
+        <!-- Online Room Code Pill -->
+        <div id="onlineRoomPill" class="hidden pointer-events-auto glass-panel px-3 py-1 rounded-full text-[11px] font-hud text-cyan-300 flex items-center gap-2 border border-cyan-400/50">
+          <span>ROOM: <strong id="hudRoomCode" class="text-white">ARENA</strong></span>
+          <button id="copyRoomHudBtn" class="bg-cyan-500/25 hover:bg-cyan-500/45 px-2 py-0.5 rounded-full text-[10px] text-cyan-100 font-bold cursor-pointer">COPY</button>
+        </div>
+      </div>
+
+      <!-- Right: Player 2 Card (2P Local) OR Online Live Scoreboard -->
+      <div class="flex flex-col items-end gap-2">
+        <!-- 2P Local Card -->
+        <div id="hudP2Card" class="hidden glass-panel rounded-2xl px-3.5 py-2.5 min-w-[180px] sm:min-w-[230px] border-r-4 border-cyan-400 text-right">
+          <div class="flex justify-between items-center gap-2">
+            <span id="hudP2Lives" class="text-xs tracking-widest text-cyan-400">●●●</span>
+            <span id="hudP2Name" class="font-hud text-xs font-black text-cyan-300">PLAYER 2</span>
+          </div>
+          <div class="flex justify-between items-baseline mt-0.5">
+            <span id="hudP2Combo" class="text-[10px] font-hud font-bold text-pink-400 hidden">x2 COMBO</span>
+            <span id="hudP2Score" class="font-hud text-xl sm:text-2xl font-black text-white ml-auto">0</span>
+          </div>
+          <div id="hudP2PowerWrap" class="hidden mt-1.5 flex items-center gap-1.5">
+            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hudP2PowerBar" class="h-full bg-gradient-to-l from-pink-500 to-cyan-400 ml-auto" style="width: 100%"></div>
+            </div>
+            <span class="text-[9px] font-hud text-pink-400 font-bold w-8">PWR</span>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hudP2DashBar" class="h-full bg-gradient-to-l from-cyan-400 to-emerald-400 ml-auto transition-all duration-75" style="width: 100%"></div>
+            </div>
+            <span class="text-[9px] font-hud text-cyan-300 font-bold w-8">DASH</span>
+          </div>
+        </div>
+
+        <!-- Online Players Panel -->
+        <div id="onlinePlayersPanel" class="hidden glass-panel rounded-2xl p-2.5 min-w-[185px] max-w-[230px]">
+          <div class="flex justify-between items-center text-[10px] font-hud text-cyan-300 uppercase mb-1.5">
+            <span>ARENA PLAYERS</span>
+            <span id="onlineCountBadge" class="bg-cyan-500/20 px-1.5 py-0.5 rounded text-white">1/4</span>
+          </div>
+          <div id="onlinePlayersList" class="flex flex-col gap-1 text-[11px] max-h-28 overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom HUD Row: Emotes & Quick Controls -->
+    <div class="flex justify-between items-end gap-2">
+      <div id="controlsHintLeft" class="hidden sm:block glass-panel rounded-xl px-3 py-1.5 text-[11px] text-slate-300">
+        <span class="text-amber-300 font-bold">WASD / ARROWS</span> Move &bull; <span class="text-cyan-300 font-bold">SHIFT</span> Speed Dash
+      </div>
+
+      <!-- Online Emote Bar -->
+      <div id="onlineEmoteBar" class="hidden pointer-events-auto flex gap-1.5 mx-auto sm:mx-0">
+        <button class="glass-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-300 hover:bg-slate-800 cursor-pointer" data-emote="WAKA!">[1] WAKA!</button>
+        <button class="glass-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-pink-400 hover:bg-slate-800 cursor-pointer" data-emote="RUN!">[2] RUN!</button>
+        <button class="glass-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-cyan-300 hover:bg-slate-800 cursor-pointer" data-emote="POWER!">[3] POWER!</button>
+        <button class="glass-panel px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-300 hover:bg-slate-800 cursor-pointer" data-emote="GG!">[4] GG!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TITLE / LOBBY OVERLAY ==================== -->
+  <div id="startMenu" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
+    <div class="w-full max-w-5xl glass-panel rounded-3xl p-5 sm:p-7 border border-cyan-400/35 shadow-2xl my-auto">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-5">
+        <div class="text-center sm:text-left">
+          <div class="inline-block px-3 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-bold tracking-widest uppercase mb-1">
+            IWT Assignment 2 &bull; HTML5 + CSS3 + JS + Firebase + PHP
+          </div>
+          <h1 class="font-arcade text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-500 to-cyan-400 title-glow leading-tight">
+            NEON PAC-ARENA
+          </h1>
+        </div>
+        <div class="flex gap-2">
+          <button id="howToPlayBtn" class="glass-panel px-3.5 py-2 rounded-xl text-xs font-bold text-cyan-300 border border-cyan-400/40 hover:bg-slate-800 transition cursor-pointer">
+            ❓ RULES &amp; CONTROLS
+          </button>
+          <button id="openLeaderboardBtn" class="glass-panel px-3.5 py-2 rounded-xl text-xs font-bold text-amber-300 border border-amber-400/40 hover:bg-slate-800 transition cursor-pointer">
+            🏆 LEADERBOARD
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+        <button class="mode-card active rounded-2xl p-3 text-left cursor-pointer" data-mode="ONLINE">
+          <div class="font-hud text-xs sm:text-sm font-black text-cyan-300">🌐 ONLINE MULTIPLAYER</div>
+          <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">Up to 4 players, shared maze &amp; PvP KO bounties</div>
+        </button>
+        <button class="mode-card rounded-2xl p-3 text-left cursor-pointer" data-mode="LOCAL2P">
+          <div class="font-hud text-xs sm:text-sm font-black text-pink-400">🎮 2P LOCAL VERSUS</div>
+          <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">Same keyboard! Gold vs Cyan in one arena</div>
+        </button>
+        <button class="mode-card rounded-2xl p-3 text-left cursor-pointer" data-mode="SOLO">
+          <div class="font-hud text-xs sm:text-sm font-black text-amber-300">👾 1P SOLO ARCADE</div>
+          <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">Classic 3-life high-score chase &amp; progressive levels</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
+        <!-- Left 3 Cols: Player Setup & Mode Actions -->
+        <div class="lg:col-span-3 bg-slate-900/80 rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="playerNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1.5">
+                Arcade Callsign
+              </label>
+              <input id="playerNameInput" type="text" maxlength="12" value="PAC_ACE" placeholder="Enter name"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-hud text-sm focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <div class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+                Pac-Runner Skin
+              </div>
+              <div id="skinPicker" class="flex items-center gap-2.5">
+                <button class="skin-btn selected" data-skin="gold" style="background: radial-gradient(circle at 35% 35%, #fff7b0, #ffd700 55%, #b45309); color:#ffd700;" title="Classic Gold"></button>
+                <button class="skin-btn" data-skin="cyan" style="background: radial-gradient(circle at 35% 35%, #ccf9ff, #00e5ff 55%, #0369a1); color:#00e5ff;" title="Cyber Cyan"></button>
+                <button class="skin-btn" data-skin="magenta" style="background: radial-gradient(circle at 35% 35%, #ffcce5, #ff2a85 55%, #831843); color:#ff2a85;" title="Neon Magenta"></button>
+                <button class="skin-btn" data-skin="emerald" style="background: radial-gradient(circle at 35% 35%, #ccffe8, #00ff9d 55%, #065f46); color:#00ff9d;" title="Emerald Volt"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONLINE PANEL -->
+          <div id="panelOnline" class="space-y-3 bg-slate-950/65 p-4 rounded-xl border border-cyan-500/30">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Online Arena Lobby</span>
+              <span id="fbStatusBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 font-bold">CONNECTING...</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button id="quickJoinBtn" class="btn-neon-cyan flex-1 py-2.5 px-4 rounded-xl font-arcade text-sm tracking-wider cursor-pointer">
+                ⚡ QUICK JOIN "ARENA"
+              </button>
+              <button id="createRoomBtn" class="glass-panel py-2.5 px-4 rounded-xl font-hud text-xs font-bold text-amber-300 border border-amber-400/40 hover:bg-slate-800 cursor-pointer">
+                + CREATE ROOM
+              </button>
+            </div>
+            <div class="flex gap-2 items-center pt-1">
+              <input id="roomCodeInput" type="text" maxlength="4" placeholder="4-CHAR CODE"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-hud uppercase tracking-widest text-sm focus:outline-none focus:border-cyan-400" />
+              <button id="joinRoomBtn" class="btn-neon-pink px-5 py-2 rounded-xl font-hud text-xs font-black cursor-pointer">
+                JOIN ROOM
+              </button>
+            </div>
+          </div>
+
+          <!-- 2P LOCAL PANEL -->
+          <div id="panelLocal2P" class="hidden space-y-3 bg-slate-950/65 p-4 rounded-xl border border-pink-500/30">
+            <div class="text-xs font-bold text-pink-300 uppercase tracking-wider">2-Player Shared Arena Controls</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
+              <div class="bg-slate-900/90 p-3 rounded-xl border-l-4 border-amber-400">
+                <div class="font-hud text-amber-300 font-bold mb-1">PLAYER 1 (GOLD)</div>
+                <div><b>W A S D</b> — Move</div>
+                <div><b>LEFT SHIFT</b> — Speed Dash</div>
+              </div>
+              <div class="bg-slate-900/90 p-3 rounded-xl border-l-4 border-cyan-400">
+                <div class="font-hud text-cyan-300 font-bold mb-1">PLAYER 2 (CYAN)</div>
+                <div><b>ARROW KEYS</b> — Move</div>
+                <div><b>R-SHIFT / ENTER</b> — Speed Dash</div>
+              </div>
+            </div>
+            <button id="startLocal2PBtn" class="btn-neon-pink w-full py-3 rounded-xl font-arcade text-base tracking-wider cursor-pointer">
+              LAUNCH 2P VERSUS ARENA
+            </button>
+          </div>
+
+          <!-- 1P SOLO PANEL -->
+          <div id="panelSolo" class="hidden space-y-3 bg-slate-950/65 p-4 rounded-xl border border-amber-400/30">
+            <div class="text-xs font-bold text-amber-300 uppercase tracking-wider">1P Solo Classic Arcade</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Clear all shimmering energy pellets across progressively faster neon mazes! Grab pulsing <b>Power Orbs</b> to chomp Blinky, Pinky, Inky &amp; Clyde for escalating combos (+200 to +1600), and use <b>Speed Dash (Shift)</b> to escape tight corners.
+            </p>
+            <button id="startSoloBtn" class="btn-neon-gold w-full py-3 rounded-xl font-arcade text-base tracking-wider cursor-pointer">
+              PLAY 1P SOLO ARCADE
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 2 Cols: Global Leaderboard Preview -->
+        <div class="lg:col-span-2 bg-slate-900/80 rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-col">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="font-hud text-sm font-bold text-amber-300 tracking-wider">HIGH SCORES</h2>
+            <span id="lbSourceBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 font-semibold">SYNCING...</span>
+          </div>
+          <div class="flex-1 overflow-y-auto custom-scroll max-h-56 pr-1">
+            <table class="w-full text-left text-xs">
+              <thead class="text-slate-400 border-b border-slate-800 text-[10px] uppercase">
+                <tr>
+                  <th class="py-1.5">#</th>
+                  <th class="py-1.5">Player</th>
+                  <th class="py-1.5 text-right">Lvl</th>
+                  <th class="py-1.5 text-right">Score</th>
+                </tr>
+              </thead>
+              <tbody id="startLeaderboardBody" class="divide-y divide-slate-800/60 text-slate-200">
+                <tr><td colspan="4" class="py-4 text-center text-slate-500">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MODAL ==================== -->
+  <div id="pauseMenu" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm glass-panel rounded-3xl p-6 border border-cyan-400/40 text-center space-y-3">
+      <h2 class="font-arcade text-3xl text-cyan-300">PAUSED</h2>
+      <p id="pauseModeLabel" class="text-xs text-slate-400 font-hud uppercase">MODE: SOLO</p>
+      <div class="flex flex-col gap-2.5 pt-2">
+        <button id="resumeBtn" class="btn-neon-cyan w-full py-3 rounded-xl font-arcade text-base cursor-pointer">RESUME</button>
+        <button id="endAndSubmitBtn" class="btn-neon-gold w-full py-2.5 rounded-xl font-hud text-xs font-black cursor-pointer">END &amp; SUBMIT SCORE</button>
+        <button id="returnTitleBtn" class="glass-panel w-full py-2.5 rounded-xl font-hud text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer">TITLE SCREEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOW TO PLAY & RULES MODAL ==================== -->
+  <div id="howToPlayModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-xl glass-panel rounded-3xl p-6 border border-cyan-400/40 my-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-arcade text-2xl text-amber-300">RULES &amp; CONTROLS</h2>
+        <button id="closeHowToBtn" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="font-hud text-cyan-300 font-bold mb-1">CONTROLS &amp; PRE-TURN BUFFERING</div>
+          <div><b>1P / Online</b>: WASD or Arrow Keys to steer (press a direction early before a corner to auto-turn!), <b>Shift</b> for Speed Dash, <b>Keys 1-4</b> for Online Emotes.<br><b>2P Local</b>: P1 uses WASD + Left Shift; P2 uses Arrows + Right Shift / Enter.</div>
+        </div>
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="font-hud text-pink-400 font-bold mb-1">POWER ORBS &amp; PVP KO BOUNTIES</div>
+          <div>Eating a pulsing <b>Power Orb (+50)</b> empowers you for <b>8 seconds</b> with an electric aura! Chomp frightened Ghosts for escalating combos (<b>+200, +400, +800, +1600</b>) OR chomp rival unpowered players for a <b>+300 KO Bounty</b> (they drop 3 bonus pellets and respawn in 2.5s with a 2s shield).</div>
+        </div>
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="font-hud text-amber-300 font-bold mb-1">SCORING &amp; BONUS FRUITS</div>
+          <div>Energy Pellet: <b>+10</b> &bull; Bonus Fruit (Cherry / Strawberry / Cyber Peach / Arcade Diamond): <b>+100 to +700</b> &bull; Warp Tunnels on left/right edges teleport you across the maze!</div>
+        </div>
+      </div>
+      <button id="closeHowToBtn2" class="btn-neon-cyan w-full mt-4 py-2.5 rounded-xl font-hud text-xs font-bold cursor-pointer">READY TO PLAY!</button>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL LEADERBOARD MODAL ==================== -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-lg glass-panel rounded-3xl p-6 border border-amber-400/40">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-arcade text-2xl text-amber-300">GLOBAL LEADERBOARD</h2>
+        <button id="closeLbModalBtn" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div class="flex justify-between items-center text-xs text-slate-400 mb-3">
+        <span>Synced via <code class="text-cyan-300">leaderboard.php</code></span>
+        <span id="modalLbBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 font-bold text-[10px]">Local Storage Mode</span>
+      </div>
+      <div class="max-h-72 overflow-y-auto custom-scroll pr-1">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-slate-800 text-[10px] uppercase">
+            <tr>
+              <th class="py-1.5">#</th>
+              <th class="py-1.5">Player</th>
+              <th class="py-1.5 text-right">Mode</th>
+              <th class="py-1.5 text-right">Lvl</th>
+              <th class="py-1.5 text-right">Score</th>
+            </tr>
+          </thead>
+          <tbody id="modalLeaderboardBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER / WINNER OVERLAY ==================== -->
+  <div id="gameOverMenu" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/84 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-xl glass-panel rounded-3xl p-6 border border-pink-500/40 text-center my-auto">
+      <h2 id="gameOverTitle" class="font-arcade text-4xl sm:text-6xl text-amber-300 title-glow">GAME OVER</h2>
+      <p id="gameOverSubtitle" class="text-slate-300 text-xs sm:text-sm mt-1 mb-5">Great run in Neon Pac-Arena!</p>
+
+      <div class="grid grid-cols-3 gap-2.5 mb-5">
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Final Score</div>
+          <div id="endScore" class="font-hud text-xl font-black text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Level Reached</div>
+          <div id="endLevel" class="font-hud text-xl font-black text-cyan-300 mt-0.5">1</div>
+        </div>
+        <div class="bg-slate-900/85 p-3 rounded-xl border border-slate-800">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Ghosts / KOs</div>
+          <div id="endChomps" class="font-hud text-xl font-black text-pink-400 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 rounded-2xl p-3.5 border border-slate-800 text-left mb-5">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-hud font-bold text-amber-300 uppercase">TOP 10 ARCADE SCORES</span>
+          <span id="endLbBadge" class="text-[10px] text-cyan-300 font-bold">Local Storage Mode</span>
+        </div>
+        <div class="max-h-36 overflow-y-auto custom-scroll pr-1">
+          <table class="w-full text-xs">
+            <tbody id="endLeaderboardBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row justify-center gap-3">
+        <button id="playAgainBtn" class="btn-neon-gold px-7 py-3 rounded-xl font-arcade text-base tracking-wider cursor-pointer">
+          PLAY AGAIN
+        </button>
+        <button id="gameOverTitleBtn" class="glass-panel px-6 py-3 rounded-xl font-hud text-xs font-bold text-cyan-300 border border-cyan-400/40 hover:bg-slate-800 cursor-pointer">
+          CHANGE MODE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME ENGINE & FIREBASE MULTIPLAYER ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, addDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================================
+       1. FIREBASE REAL-TIME MULTIPLAYER (STRICT RULES 1, 2, 3)
+       ========================================================================= */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'neon-pac-arena';
+    let fbDb = null, fbAuth = null, fbUser = null, fbReady = false;
+    let unsubPlayers = null, unsubRoom = null, unsubHits = null;
+
+    async function initFirebase() {
+      const badge = document.getElementById('fbStatusBadge');
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) throw new Error('No config');
+        const config = JSON.parse(__firebase_config);
+        const app = initializeApp(config);
+        fbAuth = getAuth(app);
+        fbDb = getFirestore(app);
+
+        // RULE 3: Authenticate BEFORE any Firestore queries
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          fbUser = (await signInWithCustomToken(fbAuth, __initial_auth_token)).user;
+        } else {
+          fbUser = (await signInAnonymously(fbAuth)).user;
+        }
+        fbReady = true;
+        if (badge) {
+          badge.textContent = 'ONLINE READY';
+          badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+        }
+      } catch (err) {
+        fbReady = false;
+        if (badge) {
+          badge.textContent = 'LOCAL MODE';
+          badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold';
+        }
+      }
+    }
+
+    /* =========================================================================
+       2. PHP LEADERBOARD INTEGRATION WITH LOCALSTORAGE FALLBACK
+       ========================================================================= */
+    const STORAGE_KEY = 'neon_pac_arena_leaderboard_v1';
+    const DEFAULT_SCORES = [
+      { name: 'CYBER_PAC', score: 8450, level: 4, mode: 'SOLO' },
+      { name: 'NEON_GHOST', score: 6920, level: 3, mode: 'ONLINE' },
+      { name: 'BLINKY_X', score: 5400, level: 3, mode: 'LOCAL2P' },
+      { name: 'VOLT_99', score: 4120, level: 2, mode: 'SOLO' },
+      { name: 'ARCADE_PRO', score: 2950, level: 2, mode: 'ONLINE' }
+    ];
+    let lbModeLabel = 'Local Storage Mode';
+
+    function getLocalScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SCORES));
+          return [...DEFAULT_SCORES];
+        }
+        return JSON.parse(raw);
+      } catch (e) { return [...DEFAULT_SCORES]; }
+    }
+
+    function saveLocalScore(entry) {
+      try {
+        const list = getLocalScores();
+        list.push(entry);
+        list.sort((a, b) => b.score - a.score);
+        const top = list.slice(0, 10);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(top));
+        return top;
+      } catch (e) { return DEFAULT_SCORES; }
+    }
+
+    function updateLbBadges(label) {
+      lbModeLabel = label;
+      ['lbSourceBadge', 'modalLbBadge', 'endLbBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = label;
+      });
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const res = await fetch('leaderboard.php', { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('No PHP');
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          updateLbBadges('PHP Server');
+          return data.slice(0, 10);
+        }
+        throw new Error('Bad JSON');
+      } catch (err) {
+        updateLbBadges('Local Storage Mode');
+        return getLocalScores().slice(0, 10);
+      }
+    }
+
+    async function submitLeaderboardScore(entry) {
+      try {
+        const res = await fetch('leaderboard.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        if (!res.ok) throw new Error('POST failed');
+        const data = await res.json();
+        updateLbBadges('PHP Server');
+        return Array.isArray(data) ? data.slice(0, 10) : await loadLeaderboard();
+      } catch (err) {
+        updateLbBadges('Local Storage Mode');
+        return saveLocalScore(entry);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderLeaderboard(tbodyId, rows, showMode = false) {
+      const el = document.getElementById(tbodyId);
+      if (!el) return;
+      el.innerHTML = rows.map((r, i) => `
+        <tr class="${i === 0 ? 'text-amber-300 font-bold' : ''}">
+          <td class="py-1.5 font-hud">${i + 1}</td>
+          <td class="py-1.5 truncate max-w-[110px]">${escapeHtml(r.name || 'Player')}</td>
+          ${showMode ? `<td class="py-1.5 text-right text-[10px] text-cyan-300">${escapeHtml(r.mode || 'SOLO')}</td>` : ''}
+          <td class="py-1.5 text-right text-slate-400">L${r.level || 1}</td>
+          <td class="py-1.5 text-right font-hud font-bold">${Number(r.score || 0).toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`Room Code "${text}" copied!`); }
+      catch (e) { showToast(`Room Code: ${text}`); }
+      document.body.removeChild(ta);
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO API PROCEDURAL ARCADE SOUND SYNTHESIZER
+       ========================================================================= */
+    class ArcadeAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.wakaFlip = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      tone(f1, f2, dur, type = 'triangle', vol = 0.09) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, t);
+          if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        } catch (e) {}
+      }
+      playWaka() {
+        this.wakaFlip = !this.wakaFlip;
+        this.tone(this.wakaFlip ? 320 : 440, this.wakaFlip ? 460 : 280, 0.065, 'triangle', 0.065);
+      }
+      playPowerOrb() {
+        this.tone(440, 880, 0.14, 'sine', 0.12);
+        setTimeout(() => this.tone(660, 1320, 0.22, 'triangle', 0.12), 80);
+      }
+      playGhostCrunch() {
+        this.tone(240, 920, 0.18, 'sawtooth', 0.12);
+        setTimeout(() => this.tone(520, 1240, 0.16, 'square', 0.09), 90);
+      }
+      playFruit() {
+        [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.tone(n, n * 1.03, 0.11, 'triangle', 0.1), i * 65));
+      }
+      playDash() {
+        this.tone(220, 720, 0.16, 'sawtooth', 0.07);
+      }
+      playWarp() {
+        this.tone(900, 300, 0.18, 'sine', 0.09);
+      }
+      playDeath() {
+        [520, 420, 330, 240, 140].forEach((n, i) => setTimeout(() => this.tone(n, n * 0.85, 0.13, 'sawtooth', 0.1), i * 90));
+      }
+      playLevelUp() {
+        [523, 659, 784, 1046, 1318].forEach((n, i) => setTimeout(() => this.tone(n, n, 0.15, 'square', 0.08), i * 85));
+      }
+    }
+    const sfx = new ArcadeAudio();
+
+    /* =========================================================================
+       4. MAZE DEFINITION (21x21 SYMMETRICAL ARCADE ARENA WITH WARP TUNNELS)
+       ========================================================================= */
+    // # = Wall, . = Pellet, O = Power Orb, - = Laser Gate, G = Ghost House, ' ' = Empty
+    const MAZE_TEMPLATE = [
+      "#####################",
+      "#O........#........O#",
+      "#.##.###..#..###.##.#",
+      "#...................#",
+      "#.##.#.#######.#.##.#",
+      "#....#....#....#....#",
+      "####.###..#..###.####",
+      "   #.#.........#.#   ",
+      "####.#.##---##.#.####",
+      "    ...#GGGGG#...    ",
+      "####.#.#######.#.####",
+      "   #.#.... ....#.#   ",
+      "####.#.#######.#.####",
+      "#.........#.........#",
+      "#.##.###..#..###.##.#",
+      "#O.#.............#.O#",
+      "##.#.#.#######.#.#.##",
+      "#....#....#....#....#",
+      "#.######..#..######.#",
+      "#...................#",
+      "#####################"
+    ];
+    const ROWS = MAZE_TEMPLATE.length;    // 21
+    const COLS = MAZE_TEMPLATE[0].length; // 21
+
+    const LEVEL_THEMES = [
+      { name: 'Electric Blue',  wall: '#00e5ff', inner: '#091a32', glow: 'rgba(0, 229, 255, 0.55)' },
+      { name: 'Cyber Magenta',  wall: '#ff2a85', inner: '#2a0b24', glow: 'rgba(255, 42, 133, 0.55)' },
+      { name: 'Emerald Matrix', wall: '#00ff9d', inner: '#07261c', glow: 'rgba(0, 255, 157, 0.55)' },
+      { name: 'Solar Gold',     wall: '#ffd700', inner: '#2c2006', glow: 'rgba(255, 215, 0, 0.55)' }
+    ];
+
+    const PAC_SKINS = {
+      gold:    { light: '#fff9c4', mid: '#ffd700', dark: '#b45309', glow: '#ffd700', label: 'Gold' },
+      cyan:    { light: '#e0faff', mid: '#00e5ff', dark: '#0369a1', glow: '#00e5ff', label: 'Cyan' },
+      magenta: { light: '#ffd6ea', mid: '#ff2a85', dark: '#831843', glow: '#ff2a85', label: 'Magenta' },
+      emerald: { light: '#d1fae5', mid: '#00ff9d', dark: '#065f46', glow: '#00ff9d', label: 'Emerald' }
+    };
+
+    const DIRS = {
+      UP:    { x: 0, y: -1, angle: -Math.PI / 2 },
+      DOWN:  { x: 0, y: 1,  angle: Math.PI / 2 },
+      LEFT:  { x: -1, y: 0, angle: Math.PI },
+      RIGHT: { x: 1, y: 0,  angle: 0 },
+      NONE:  { x: 0, y: 0,  angle: 0 }
+    };
+
+    /* =========================================================================
+       5. GAME STATE VARIABLES
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let selectedMode = 'ONLINE'; // ONLINE | LOCAL2P | SOLO
+    let activeMode = 'SOLO';
+    let gameState = 'MENU'; // MENU | PLAYING | PAUSED | GAMEOVER
+    let selectedSkin = 'gold';
+    let currentRoomCode = 'ARENA';
+    let roomJoinTime = 0;
+    let lastSyncMs = 0;
+    let processedHitIds = new Set();
+
+    let level = 1;
+    let grid = [];
+    let totalPellets = 0;
+    let pelletsRemaining = 0;
+    let bonusFruit = null; // { x, y, type, points, timer }
+    let fruitSpawnTimer = 10;
+
+    let localPlayers = [];
+    const remotePlayers = new Map();
+    let roomEvents = [];
+    let ghosts = [];
+    let particles = [];
+    let floatingTexts = [];
+    let ambientDust = [];
+    let screenShake = 0;
+    let animTime = 0;
+    let lastFrameTime = 0;
+
+    // Layout metrics (recomputed on resize)
+    let tileSize = 28;
+    let mazeOffsetX = 0;
+    let mazeOffsetY = 0;
+
+    // Ambient cyber background particles
+    for (let i = 0; i < 42; i++) {
+      ambientDust.push({
+        x: Math.random(), y: Math.random(),
+        r: 1 + Math.random() * 2.2,
+        vy: -0.015 - Math.random() * 0.025,
+        alpha: 0.15 + Math.random() * 0.35
+      });
+    }
+
+    function createPacPlayer(id, name, skinKey, tileX, tileY) {
+      return {
+        id, name, skin: skinKey,
+        x: tileX + 0.5, y: tileY + 0.5,
+        spawnX: tileX + 0.5, spawnY: tileY + 0.5,
+        dir: 'LEFT', nextDir: 'LEFT',
+        mouthPhase: 0,
+        score: 0,
+        lives: 3,
+        chomps: 0,
+        combo: 0,
+        powerTimer: 0,
+        dashTimer: 0,
+        dashCooldown: 0,
+        shieldTimer: 2.0,
+        respawnTimer: 0,
+        trail: [],
+        emote: '',
+        emoteTimer: 0
+      };
+    }
+
+    function createGhosts() {
+      const specs = [
+        { name: 'Blinky', color: '#ff2a4b', light: '#ff8da1', dark: '#99001d', tx: 10, ty: 7,  release: 0.5 },
+        { name: 'Pinky',  color: '#ff66d9', light: '#ffc2f0', dark: '#991f7a', tx: 9,  ty: 9,  release: 2.5 },
+        { name: 'Inky',   color: '#00e5ff', light: '#b3f7ff', dark: '#007080', tx: 10, ty: 9,  release: 5.0 },
+        { name: 'Clyde',  color: '#ff9500', light: '#ffd499', dark: '#995900', tx: 11, ty: 9,  release: 7.5 }
+      ];
+      ghosts = specs.map((s, idx) => ({
+        id: idx,
+        ...s,
+        x: s.tx + 0.5, y: s.ty + 0.5,
+        homeX: 10.5, homeY: 9.5,
+        dir: idx % 2 === 0 ? 'LEFT' : 'RIGHT',
+        state: idx === 0 ? 'CHASE' : 'HOUSE', // HOUSE | CHASE | FRIGHTENED | EYES
+        releaseTimer: s.release,
+        skirtPhase: idx * 1.4
+      }));
+    }
+
+    function buildMazeGrid() {
+      grid = [];
+      totalPellets = 0;
+      for (let r = 0; r < ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < COLS; c++) {
+          const ch = MAZE_TEMPLATE[r][c];
+          row.push(ch);
+          if (ch === '.' || ch === 'O') totalPellets++;
+        }
+        grid.push(row);
+      }
+      pelletsRemaining = totalPellets;
+      bonusFruit = null;
+      fruitSpawnTimer = 9;
+    }
+
+    function isWall(c, r, allowGate = false) {
+      if (r < 0 || r >= ROWS) return true;
+      if (c < 0 || c >= COLS) return false; // Warp tunnel
+      const ch = grid[r][c];
+      if (ch === '#') return true;
+      if (ch === '-' && !allowGate) return true;
+      return false;
+    }
+
+    /* =========================================================================
+       6. ONLINE FIREBASE SYNC (ROOM STATE, PELLETS, PLAYERS, PVP HITS)
+       ========================================================================= */
+    function cleanupOnline() {
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubHits) { unsubHits(); unsubHits = null; }
+      remotePlayers.clear();
+      roomEvents = [];
+    }
+
+    async function leaveOnlineRoom() {
+      if (fbReady && fbUser && currentRoomCode) {
+        try {
+          await deleteDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_players', `${currentRoomCode}_${fbUser.uid}`));
+        } catch (e) {}
+      }
+      cleanupOnline();
+    }
+
+    async function connectOnlineRoom(code) {
+      cleanupOnline();
+      currentRoomCode = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'ARENA';
+      roomJoinTime = Date.now();
+      processedHitIds.clear();
+
+      document.getElementById('hudRoomCode').textContent = currentRoomCode;
+      document.getElementById('onlineRoomPill').classList.remove('hidden');
+      document.getElementById('onlinePlayersPanel').classList.remove('hidden');
+      document.getElementById('onlineEventFeed').classList.remove('hidden');
+      document.getElementById('onlineEmoteBar').classList.remove('hidden');
+
+      if (!fbReady || !fbUser) {
+        showToast(`Local Mode: Playing in room ${currentRoomCode}`);
+        return;
+      }
+
+      const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_rooms', currentRoomCode);
+      try {
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          await setDoc(roomRef, {
+            level: 1,
+            eatenPellets: [],
+            events: [`${localPlayers[0].name} joined ${currentRoomCode}!`]
+          });
+        }
+      } catch (e) {}
+
+      // 1. Room Shared Pellets & Events Listener
+      unsubRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (Array.isArray(d.eatenPellets)) {
+          let count = 0;
+          for (const key of d.eatenPellets) {
+            const [r, c] = key.split(',').map(Number);
+            if (grid[r] && (grid[r][c] === '.' || grid[r][c] === 'O')) {
+              grid[r][c] = ' ';
+              pelletsRemaining = Math.max(0, pelletsRemaining - 1);
+            }
+            count++;
+          }
+          if (count === 0 && pelletsRemaining < totalPellets - 10) {
+            buildMazeGrid();
+          }
+        }
+        if (Array.isArray(d.events)) {
+          roomEvents = d.events.slice(-4);
+          renderOnlineFeed();
+        }
+      }, () => {});
+
+      // 2. Players Collection Listener (RULE 2: simple collection(), filter in JS)
+      const pCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'pac_players');
+      unsubPlayers = onSnapshot(pCol, (snap) => {
+        const now = Date.now();
+        const seen = new Set();
+        snap.forEach((ds) => {
+          const d = ds.data();
+          if (d.roomCode !== currentRoomCode || d.uid === fbUser.uid) return;
+          if (now - (d.updatedAt || 0) > 12000) return;
+          seen.add(d.uid);
+
+          const ex = remotePlayers.get(d.uid);
+          if (ex) {
+            ex.targetX = d.x; ex.targetY = d.y;
+            ex.dir = d.dir || 'RIGHT';
+            ex.skin = d.skin || 'cyan';
+            ex.name = d.name || 'Pac';
+            ex.score = d.score || 0;
+            ex.powerTimer = d.powerTimer || 0;
+            ex.shieldTimer = d.shieldTimer || 0;
+            ex.respawnTimer = d.respawnTimer || 0;
+            ex.emote = d.emote || '';
+            ex.emoteTime = d.emoteTime || 0;
+          } else {
+            remotePlayers.set(d.uid, {
+              uid: d.uid, name: d.name || 'Pac', skin: d.skin || 'cyan',
+              x: d.x, y: d.y, targetX: d.x, targetY: d.y,
+              dir: d.dir || 'RIGHT', mouthPhase: 0,
+              score: d.score || 0, powerTimer: d.powerTimer || 0,
+              shieldTimer: d.shieldTimer || 0, respawnTimer: d.respawnTimer || 0,
+              emote: d.emote || '', emoteTime: d.emoteTime || 0
+            });
+          }
+        });
+        for (const uid of remotePlayers.keys()) {
+          if (!seen.has(uid)) remotePlayers.delete(uid);
+        }
+        renderOnlinePlayersList();
+      }, () => {});
+
+      // 3. PvP KO Hits Listener
+      const hCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'pac_hits');
+      unsubHits = onSnapshot(hCol, (snap) => {
+        const me = localPlayers[0];
+        if (!me || me.respawnTimer > 0 || me.shieldTimer > 0) return;
+        snap.forEach((ds) => {
+          if (processedHitIds.has(ds.id)) return;
+          const h = ds.data();
+          if (h.roomCode !== currentRoomCode || h.targetUid !== fbUser.uid) return;
+          if ((h.timestamp || 0) < roomJoinTime) return;
+          processedHitIds.add(ds.id);
+
+          // Knocked out by powered rival!
+          dropBonusPellets(me.x, me.y);
+          me.respawnTimer = 2.5;
+          me.powerTimer = 0;
+          sfx.playDeath();
+          screenShake = 10;
+          spawnParticles(me.x, me.y, PAC_SKINS[me.skin].mid, 20, 180, 0.6, 4);
+          addFloatingText(me.x, me.y - 0.5, `KO'd BY ${h.attackerName}!`, '#ff2a85');
+        });
+      }, () => {});
+    }
+
+    async function syncPlayerOnline(p) {
+      if (!fbReady || !fbUser || activeMode !== 'ONLINE') return;
+      const now = Date.now();
+      if (now - lastSyncMs < 65) return;
+      lastSyncMs = now;
+      try {
+        await setDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_players', `${currentRoomCode}_${fbUser.uid}`), {
+          uid: fbUser.uid,
+          roomCode: currentRoomCode,
+          name: p.name,
+          skin: p.skin,
+          x: Number(p.x.toFixed(2)),
+          y: Number(p.y.toFixed(2)),
+          dir: p.dir,
+          score: p.score,
+          powerTimer: Number(p.powerTimer.toFixed(1)),
+          shieldTimer: Number(p.shieldTimer.toFixed(1)),
+          respawnTimer: Number(p.respawnTimer.toFixed(1)),
+          emote: p.emoteTimer > 0 ? p.emote : '',
+          emoteTime: p.emoteTimer > 0 ? now : 0,
+          updatedAt: now
+        });
+      } catch (e) {}
+    }
+
+    let pendingPelletsSync = [];
+    let pelletSyncTimeout = null;
+    function queuePelletSync(r, c) {
+      if (!fbReady || !fbUser || activeMode !== 'ONLINE') return;
+      pendingPelletsSync.push(`${r},${c}`);
+      if (!pelletSyncTimeout) {
+        pelletSyncTimeout = setTimeout(async () => {
+          const batch = [...pendingPelletsSync];
+          pendingPelletsSync = [];
+          pelletSyncTimeout = null;
+          try {
+            const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_rooms', currentRoomCode);
+            const snap = await getDoc(ref);
+            const existing = snap.exists() && Array.isArray(snap.data().eatenPellets) ? snap.data().eatenPellets : [];
+            const merged = Array.from(new Set([...existing, ...batch]));
+            await setDoc(ref, { eatenPellets: merged }, { merge: true });
+          } catch (e) {}
+        }, 220);
+      }
+    }
+
+    async function pushOnlineEvent(msg) {
+      if (!fbReady || !fbUser || activeMode !== 'ONLINE') return;
+      try {
+        const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_rooms', currentRoomCode);
+        const snap = await getDoc(ref);
+        const ev = snap.exists() && Array.isArray(snap.data().events) ? snap.data().events : [];
+        await setDoc(ref, { events: [...ev.slice(-5), msg] }, { merge: true });
+      } catch (e) {}
+    }
+
+    async function sendPvPKO(targetUid, attackerName) {
+      if (!fbReady || !fbUser || activeMode !== 'ONLINE') return;
+      try {
+        await addDoc(collection(fbDb, 'artifacts', appId, 'public', 'data', 'pac_hits'), {
+          roomCode: currentRoomCode,
+          targetUid,
+          attackerName,
+          timestamp: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    function renderOnlineFeed() {
+      const el = document.getElementById('onlineEventFeed');
+      if (!el) return;
+      el.innerHTML = roomEvents.map(e => `
+        <div class="glass-panel px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-200 border-l-2 border-cyan-400 truncate">
+          ⚡ ${escapeHtml(e)}
+        </div>
+      `).join('');
+    }
+
+    function renderOnlinePlayersList() {
+      const list = document.getElementById('onlinePlayersList');
+      const count = document.getElementById('onlineCountBadge');
+      if (!list || !localPlayers[0]) return;
+      const all = [
+        { name: localPlayers[0].name + ' (YOU)', color: PAC_SKINS[localPlayers[0].skin].mid, score: localPlayers[0].score },
+        ...Array.from(remotePlayers.values()).map(r => ({ name: r.name, color: (PAC_SKINS[r.skin] || PAC_SKINS.cyan).mid, score: r.score }))
+      ];
+      all.sort((a, b) => b.score - a.score);
+      if (count) count.textContent = `${all.length}/4`;
+      list.innerHTML = all.map(p => `
+        <div class="flex justify-between items-center gap-2">
+          <span class="flex items-center gap-1.5 truncate">
+            <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${p.color}"></span>
+            <span class="truncate text-slate-200 font-semibold">${escapeHtml(p.name)}</span>
+          </span>
+          <span class="font-hud text-amber-300 font-bold shrink-0">${p.score}</span>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       7. VFX HELPERS & GAMEPLAY MECHANICS
+       ========================================================================= */
+    function spawnParticles(tx, ty, color, count = 10, speed = 130, life = 0.45, size = 3.5) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        particles.push({
+          x: tx, y: ty,
+          vx: (Math.cos(a) * spd) / tileSize,
+          vy: (Math.sin(a) * spd) / tileSize,
+          color, size: size * (0.6 + Math.random() * 0.7),
+          life: life * (0.6 + Math.random() * 0.6), maxLife: life
+        });
+      }
+    }
+
+    function addFloatingText(tx, ty, text, color = '#ffd700') {
+      floatingTexts.push({ x: tx, y: ty, text, color, life: 1.15 });
+    }
+
+    function dropBonusPellets(tx, ty) {
+      const c = Math.floor(tx), r = Math.floor(ty);
+      const offsets = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+      let dropped = 0;
+      for (const [dc, dr] of offsets) {
+        if (dropped >= 3) break;
+        const nc = c + dc, nr = r + dr;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === ' ') {
+          grid[nr][nc] = '.';
+          pelletsRemaining++;
+          dropped++;
+        }
+      }
+    }
+
+    function triggerDash(p) {
+      if (p.respawnTimer > 0 || p.dashCooldown > 0) return;
+      p.dashTimer = 0.42;
+      p.dashCooldown = 3.2;
+      sfx.playDash();
+      spawnParticles(p.x, p.y, PAC_SKINS[p.skin].glow, 10, 110, 0.35, 3);
+    }
+
+    function triggerEmote(text) {
+      if (activeMode !== 'ONLINE' || !localPlayers[0]) return;
+      localPlayers[0].emote = text;
+      localPlayers[0].emoteTimer = 3.0;
+      sfx.playWaka();
+    }
+
+    /* =========================================================================
+       8. CORE UPDATE LOOP (PRE-TURN BUFFERING, GHOST AI, COMBOS, PVP)
+       ========================================================================= */
+    function updatePlayerMovement(p, dt) {
+      if (p.emoteTimer > 0) p.emoteTimer -= dt;
+      if (p.shieldTimer > 0) p.shieldTimer -= dt;
+      if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+      if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+
+      if (p.powerTimer > 0) {
+        p.powerTimer = Math.max(0, p.powerTimer - dt);
+        if (p.powerTimer === 0) p.combo = 0;
+      }
+
+      if (p.respawnTimer > 0) {
+        p.respawnTimer -= dt;
+        if (p.respawnTimer <= 0) {
+          p.x = p.spawnX; p.y = p.spawnY;
+          p.dir = 'LEFT'; p.nextDir = 'LEFT';
+          p.shieldTimer = 2.0;
+          spawnParticles(p.x, p.y, PAC_SKINS[p.skin].glow, 14, 130, 0.5, 4);
+        }
+        return;
+      }
+
+      const baseSpeed = 5.4 + Math.min(1.4, (level - 1) * 0.22);
+      const speed = baseSpeed * (p.dashTimer > 0 ? 1.68 : 1.0) * (p.powerTimer > 0 ? 1.08 : 1.0);
+      p.mouthPhase += dt * (p.dashTimer > 0 ? 22 : 14);
+
+      // Trail & Dash Afterimages
+      p.trail.push({ x: p.x, y: p.y, dir: p.dir, dash: p.dashTimer > 0, alpha: 0.65 });
+      if (p.trail.length > (p.dashTimer > 0 ? 11 : 6)) p.trail.shift();
+
+      const cx = Math.floor(p.x) + 0.5;
+      const cy = Math.floor(p.y) + 0.5;
+      const distToCenter = Math.hypot(p.x - cx, p.y - cy);
+
+      // Instant 180-degree reversal
+      const curD = DIRS[p.dir];
+      const nxtD = DIRS[p.nextDir];
+      if (p.nextDir !== p.dir && curD.x === -nxtD.x && curD.y === -nxtD.y) {
+        p.dir = p.nextDir;
+      }
+
+      // Pre-turn input buffering when close to tile center
+      if (p.nextDir !== p.dir && distToCenter < 0.24) {
+        const tc = Math.floor(p.x) + nxtD.x;
+        const tr = Math.floor(p.y) + nxtD.y;
+        if (!isWall(tc, tr, false)) {
+          p.x = cx; p.y = cy;
+          p.dir = p.nextDir;
+        }
+      }
+
+      const d = DIRS[p.dir];
+      const step = speed * dt;
+      const nx = p.x + d.x * step;
+      const ny = p.y + d.y * step;
+
+      // Wall stop check ahead
+      const aheadC = Math.floor(nx + d.x * 0.42);
+      const aheadR = Math.floor(ny + d.y * 0.42);
+      if (!isWall(aheadC, aheadR, false)) {
+        p.x = nx; p.y = ny;
+        // Align perpendicular axis smoothly
+        if (d.x !== 0) p.y += (cy - p.y) * Math.min(1, 18 * dt);
+        if (d.y !== 0) p.x += (cx - p.x) * Math.min(1, 18 * dt);
+      } else {
+        p.x = cx; p.y = cy;
+      }
+
+      // Left/Right Warp Portal Tunnel
+      if (p.x < 0.15) {
+        p.x = COLS - 0.2;
+        sfx.playWarp();
+        spawnParticles(p.x, p.y, '#00e5ff', 14, 140, 0.45, 3.5);
+      } else if (p.x > COLS - 0.15) {
+        p.x = 0.2;
+        sfx.playWarp();
+        spawnParticles(p.x, p.y, '#00e5ff', 14, 140, 0.45, 3.5);
+      }
+
+      // Collect Pellets & Power Orbs
+      const gc = Math.floor(p.x), gr = Math.floor(p.y);
+      if (gr >= 0 && gr < ROWS && gc >= 0 && gc < COLS) {
+        const cell = grid[gr][gc];
+        if (cell === '.') {
+          grid[gr][gc] = ' ';
+          pelletsRemaining--;
+          p.score += 10;
+          sfx.playWaka();
+          spawnParticles(gc + 0.5, gr + 0.5, '#fef08a', 4, 65, 0.25, 2.2);
+          queuePelletSync(gr, gc);
+        } else if (cell === 'O') {
+          grid[gr][gc] = ' ';
+          pelletsRemaining--;
+          p.score += 50;
+          p.powerTimer = 8.0;
+          p.combo = 0;
+          sfx.playPowerOrb();
+          screenShake = 6;
+          spawnParticles(gc + 0.5, gr + 0.5, '#ff2a85', 18, 170, 0.55, 4);
+          addFloatingText(gc + 0.5, gr + 0.2, 'POWER UP! +50', '#ff2a85');
+          queuePelletSync(gr, gc);
+          for (const g of ghosts) {
+            if (g.state === 'CHASE') g.state = 'FRIGHTENED';
+          }
+        }
+      }
+
+      // Collect Bonus Fruit
+      if (bonusFruit && Math.hypot(p.x - bonusFruit.x, p.y - bonusFruit.y) < 0.72) {
+        p.score += bonusFruit.points;
+        sfx.playFruit();
+        spawnParticles(bonusFruit.x, bonusFruit.y, '#00ff9d', 18, 160, 0.55, 4);
+        addFloatingText(bonusFruit.x, bonusFruit.y - 0.3, `+${bonusFruit.points}`, '#00ff9d');
+        bonusFruit = null;
+      }
+    }
+
+    function updateGhosts(dt) {
+      const anyPowered = localPlayers.some(p => p.powerTimer > 0);
+      for (const g of ghosts) {
+        g.skirtPhase += dt * 10;
+
+        if (g.state === 'HOUSE') {
+          g.releaseTimer -= dt;
+          if (g.releaseTimer <= 0) {
+            g.x = 10.5; g.y = 7.5;
+            g.state = anyPowered ? 'FRIGHTENED' : 'CHASE';
+            g.dir = Math.random() < 0.5 ? 'LEFT' : 'RIGHT';
+          }
+          continue;
+        }
+
+        if (g.state === 'FRIGHTENED' && !anyPowered) {
+          g.state = 'CHASE';
+        }
+
+        const baseSpeed = 4.3 + Math.min(1.6, (level - 1) * 0.28);
+        const speed = g.state === 'EYES' ? 9.5 : (g.state === 'FRIGHTENED' ? baseSpeed * 0.62 : baseSpeed);
+
+        const cx = Math.floor(g.x) + 0.5;
+        const cy = Math.floor(g.y) + 0.5;
+        const dist = Math.hypot(g.x - cx, g.y - cy);
+
+        // Return to house when EYES
+        if (g.state === 'EYES' && Math.hypot(g.x - 10.5, g.y - 7.5) < 0.45) {
+          g.x = 10.5; g.y = 9.5;
+          g.state = 'HOUSE';
+          g.releaseTimer = 2.0;
+          continue;
+        }
+
+        // Choose direction at intersections
+        if (dist < 0.14) {
+          const curD = DIRS[g.dir];
+          const options = ['UP', 'DOWN', 'LEFT', 'RIGHT'].filter(k => {
+            const d = DIRS[k];
+            if (d.x === -curD.x && d.y === -curD.y) return false; // No 180 flip
+            return !isWall(Math.floor(g.x) + d.x, Math.floor(g.y) + d.y, g.state === 'EYES');
+          });
+
+          if (options.length > 0) {
+            let targetX = 10.5, targetY = 7.5;
+            if (g.state !== 'EYES') {
+              // Pick nearest active local player
+              let nearest = localPlayers[0];
+              let bestD = Infinity;
+              for (const lp of localPlayers) {
+                if (lp.respawnTimer > 0) continue;
+                const dd = Math.hypot(lp.x - g.x, lp.y - g.y);
+                if (dd < bestD) { bestD = dd; nearest = lp; }
+              }
+              if (nearest) {
+                targetX = nearest.x + (g.id === 1 ? DIRS[nearest.dir].x * 3 : 0);
+                targetY = nearest.y + (g.id === 1 ? DIRS[nearest.dir].y * 3 : 0);
+              }
+            }
+
+            if (g.state === 'FRIGHTENED') {
+              g.dir = options[Math.floor(Math.random() * options.length)];
+            } else {
+              options.sort((a, b) => {
+                const da = Math.hypot((Math.floor(g.x) + DIRS[a].x + 0.5) - targetX, (Math.floor(g.y) + DIRS[a].y + 0.5) - targetY);
+                const db = Math.hypot((Math.floor(g.x) + DIRS[b].x + 0.5) - targetX, (Math.floor(g.y) + DIRS[b].y + 0.5) - targetY);
+                return da - db;
+              });
+              g.dir = (Math.random() < 0.85 || g.state === 'EYES') ? options[0] : options[Math.floor(Math.random() * options.length)];
+            }
+          }
+        }
+
+        const d = DIRS[g.dir];
+        const nx = g.x + d.x * speed * dt;
+        const ny = g.y + d.y * speed * dt;
+        if (!isWall(Math.floor(nx + d.x * 0.4), Math.floor(ny + d.y * 0.4), g.state === 'EYES')) {
+          g.x = nx; g.y = ny;
+        } else {
+          g.x = cx; g.y = cy;
+          const fallback = ['UP', 'DOWN', 'LEFT', 'RIGHT'].find(k => !isWall(Math.floor(g.x) + DIRS[k].x, Math.floor(g.y) + DIRS[k].y, false));
+          if (fallback) g.dir = fallback;
+        }
+
+        if (g.x < 0.15) g.x = COLS - 0.2;
+        else if (g.x > COLS - 0.15) g.x = 0.2;
+
+        // Player-Ghost Collisions
+        for (const p of localPlayers) {
+          if (p.respawnTimer > 0) continue;
+          if (Math.hypot(p.x - g.x, p.y - g.y) < 0.68) {
+            if (g.state === 'FRIGHTENED' && p.powerTimer > 0) {
+              g.state = 'EYES';
+              p.combo++;
+              p.chomps++;
+              const pts = 200 * Math.pow(2, Math.min(3, p.combo - 1));
+              p.score += pts;
+              sfx.playGhostCrunch();
+              screenShake = 8;
+              spawnParticles(g.x, g.y, g.color, 20, 180, 0.55, 4);
+              addFloatingText(g.x, g.y - 0.4, `+${pts}`, '#00e5ff');
+            } else if (g.state === 'CHASE' && p.shieldTimer <= 0) {
+              p.lives--;
+              sfx.playDeath();
+              screenShake = 11;
+              spawnParticles(p.x, p.y, PAC_SKINS[p.skin].mid, 22, 180, 0.65, 4);
+              if (activeMode === 'SOLO' && p.lives <= 0) {
+                triggerGameOver('GAME OVER', 'The cyber ghosts caught you!');
+                return;
+              } else if (activeMode === 'LOCAL2P' && localPlayers.every(lp => lp.lives <= 0)) {
+                const winner = localPlayers[0].score >= localPlayers[1].score ? localPlayers[0] : localPlayers[1];
+                triggerGameOver(`${winner.name} WINS!`, `Final: P1 ${localPlayers[0].score} vs P2 ${localPlayers[1].score}`);
+                return;
+              } else {
+                p.respawnTimer = 2.0;
+                p.powerTimer = 0;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function updatePvPCollisions() {
+      // 2P Local PvP
+      if (activeMode === 'LOCAL2P' && localPlayers.length === 2) {
+        const [p1, p2] = localPlayers;
+        if (p1.respawnTimer <= 0 && p2.respawnTimer <= 0 && Math.hypot(p1.x - p2.x, p1.y - p2.y) < 0.72) {
+          if (p1.powerTimer > 0 && p2.powerTimer <= 0 && p2.shieldTimer <= 0) {
+            p1.score += 300; p1.chomps++;
+            dropBonusPellets(p2.x, p2.y);
+            p2.respawnTimer = 2.5;
+            sfx.playGhostCrunch(); screenShake = 10;
+            spawnParticles(p2.x, p2.y, '#00e5ff', 22, 190, 0.6, 4);
+            addFloatingText(p2.x, p2.y - 0.4, 'KO +300!', '#ffd700');
+          } else if (p2.powerTimer > 0 && p1.powerTimer <= 0 && p1.shieldTimer <= 0) {
+            p2.score += 300; p2.chomps++;
+            dropBonusPellets(p1.x, p1.y);
+            p1.respawnTimer = 2.5;
+            sfx.playGhostCrunch(); screenShake = 10;
+            spawnParticles(p1.x, p1.y, '#ffd700', 22, 190, 0.6, 4);
+            addFloatingText(p1.x, p1.y - 0.4, 'KO +300!', '#00e5ff');
+          }
+        }
+      }
+
+      // Online PvP
+      if (activeMode === 'ONLINE' && localPlayers[0]) {
+        const me = localPlayers[0];
+        if (me.powerTimer > 0 && me.respawnTimer <= 0) {
+          for (const rp of remotePlayers.values()) {
+            if (rp.respawnTimer > 0 || rp.shieldTimer > 0 || rp.powerTimer > 0) continue;
+            if (Math.hypot(me.x - rp.x, me.y - rp.y) < 0.75) {
+              me.score += 300; me.chomps++;
+              rp.respawnTimer = 2.5; // Local immediate cooldown
+              sfx.playGhostCrunch(); screenShake = 10;
+              spawnParticles(rp.x, rp.y, '#ff2a85', 22, 190, 0.6, 4);
+              addFloatingText(rp.x, rp.y - 0.4, `KO ${rp.name} +300!`, '#ffd700');
+              sendPvPKO(rp.uid, me.name);
+              pushOnlineEvent(`${me.name} KO'd ${rp.name} (+300!)`);
+            }
+          }
+        }
+      }
+    }
+
+    function update(rawDt) {
+      const dt = Math.min(rawDt, 0.05);
+      animTime += dt;
+
+      for (const d of ambientDust) {
+        d.y += d.vy * dt;
+        if (d.y < 0) { d.y = 1; d.x = Math.random(); }
+      }
+
+      if (gameState !== 'PLAYING') return;
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 32);
+
+      // Update Local Players
+      for (const p of localPlayers) updatePlayerMovement(p, dt);
+
+      // Interpolate Remote Players
+      for (const rp of remotePlayers.values()) {
+        rp.x += (rp.targetX - rp.x) * Math.min(1, 14 * dt);
+        rp.y += (rp.targetY - rp.y) * Math.min(1, 14 * dt);
+        rp.mouthPhase += dt * 14;
+      }
+
+      // Ghosts & PvP
+      updateGhosts(dt);
+      updatePvPCollisions();
+
+      // Bonus Fruit Spawner
+      if (!bonusFruit) {
+        fruitSpawnTimer -= dt;
+        if (fruitSpawnTimer <= 0) {
+          const types = [
+            { type: 'cherry', points: 100 },
+            { type: 'strawberry', points: 300 },
+            { type: 'peach', points: 500 },
+            { type: 'diamond', points: 700 }
+          ];
+          const pick = types[Math.min(types.length - 1, (level - 1) % types.length)];
+          bonusFruit = { x: 10.5, y: 11.5, ...pick, timer: 11 };
+        }
+      } else {
+        bonusFruit.timer -= dt;
+        if (bonusFruit.timer <= 0) {
+          bonusFruit = null;
+          fruitSpawnTimer = 14;
+        }
+      }
+
+      // Level Clear Check
+      if (pelletsRemaining <= 0) {
+        level++;
+        sfx.playLevelUp();
+        screenShake = 8;
+        buildMazeGrid();
+        createGhosts();
+        localPlayers.forEach(p => {
+          p.x = p.spawnX; p.y = p.spawnY;
+          p.shieldTimer = 2.0;
+          addFloatingText(p.x, p.y - 0.5, `LEVEL ${level}!`, '#00ff9d');
+        });
+        if (activeMode === 'ONLINE' && fbReady && fbUser) {
+          setDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', 'pac_rooms', currentRoomCode), {
+            level, eatenPellets: []
+          }, { merge: true }).catch(() => {});
+        }
+      }
+
+      // Particles & Floating Texts
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        pt.vx *= 0.93; pt.vy *= 0.93;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.1 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      if (activeMode === 'ONLINE' && localPlayers[0]) {
+        syncPlayerOnline(localPlayers[0]);
+      }
+
+      updateHUD();
+    }
+
+    /* =========================================================================
+       9. HIGH-DETAIL ARCADE GRAPHICS RENDERING
+       ========================================================================= */
+    function render() {
+      const W = canvas.width, H = canvas.height;
+      const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+
+      // 1. Deep Midnight Cyber-Arcade Background
+      const bgGrad = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, Math.max(W, H) * 0.75);
+      bgGrad.addColorStop(0, '#0d132b');
+      bgGrad.addColorStop(1, '#04060f');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Animated Neon Grid
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.045)';
+      ctx.lineWidth = 1;
+      const gridStep = 44;
+      const shiftY = (animTime * 16) % gridStep;
+      ctx.beginPath();
+      for (let x = 0; x < W; x += gridStep) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (let y = shiftY; y < H; y += gridStep) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
+
+      // Drifting Ambient Light Particles
+      for (const d of ambientDust) {
+        ctx.fillStyle = `rgba(0, 229, 255, ${d.alpha})`;
+        ctx.beginPath();
+        ctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      const sx = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+      const sy = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+      ctx.translate(mazeOffsetX + sx, mazeOffsetY + sy);
+
+      // Maze Floor Plate
+      ctx.fillStyle = 'rgba(6, 10, 22, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(-8, -8, COLS * tileSize + 16, ROWS * tileSize + 16, 16);
+      ctx.fill();
+      ctx.strokeStyle = theme.glow;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 2. 3D-Beveled Glowing Maze Walls, Laser Gate & Collectibles
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = grid[r][c];
+          const px = c * tileSize, py = r * tileSize;
+
+          if (ch === '#') {
+            drawBeveledWall(px, py, tileSize, theme);
+          } else if (ch === '-') {
+            // Glowing Ghost House Laser Gate
+            ctx.save();
+            ctx.shadowColor = '#ff2a85';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = '#ff2a85';
+            ctx.fillRect(px, py + tileSize * 0.42, tileSize, tileSize * 0.18);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px, py + tileSize * 0.47, tileSize, tileSize * 0.06);
+            ctx.restore();
+          } else if (ch === '.') {
+            // Shimmering Energy Pellet
+            const shimmer = 0.78 + Math.sin(animTime * 6 + c * 0.5 + r * 0.5) * 0.22;
+            ctx.fillStyle = `rgba(255, 240, 170, ${shimmer})`;
+            ctx.beginPath();
+            ctx.arc(px + tileSize / 2, py + tileSize / 2, tileSize * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (ch === 'O') {
+            // Pulsing Power Orb with Rotating Halo Ring
+            const cx = px + tileSize / 2, cy = py + tileSize / 2;
+            const pulse = 1 + Math.sin(animTime * 8) * 0.18;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(animTime * 2.5);
+            ctx.strokeStyle = '#ff2a85';
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, tileSize * 0.36 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            const orbGrad = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, tileSize * 0.26 * pulse);
+            orbGrad.addColorStop(0, '#ffffff');
+            orbGrad.addColorStop(0.5, '#ffd700');
+            orbGrad.addColorStop(1, '#ff2a85');
+            ctx.fillStyle = orbGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, tileSize * 0.26 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Warp Tunnel Portals (Row 9, Left & Right)
+      drawWarpPortal(0.15 * tileSize, 9.5 * tileSize);
+      drawWarpPortal((COLS - 0.15) * tileSize, 9.5 * tileSize);
+
+      // 3. Hand-Drawn Bonus Fruit
+      if (bonusFruit) drawBonusFruit(bonusFruit);
+
+      // 4. Expressive Animated Ghosts
+      for (const g of ghosts) drawGhost(g);
+
+      // 5. Remote Online Pac-Runners
+      for (const rp of remotePlayers.values()) {
+        if (rp.respawnTimer <= 0) drawPacRunner(rp, true);
+      }
+
+      // 6. Local Pac-Runners
+      for (const lp of localPlayers) {
+        if (lp.respawnTimer <= 0) drawPacRunner(lp, false);
+      }
+
+      // 7. Particles
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x * tileSize, pt.y * tileSize, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 8. Floating Arcade Score Popups
+      ctx.font = `900 ${Math.max(11, Math.floor(tileSize * 0.45))}px Orbitron, sans-serif`;
+      ctx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.fillStyle = '#000';
+        ctx.fillText(ft.text, ft.x * tileSize + 1, ft.y * tileSize + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x * tileSize, ft.y * tileSize);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawBeveledWall(px, py, s, theme) {
+      const pad = 2;
+      const r = 5;
+      // Dark metallic inner fill
+      ctx.fillStyle = theme.inner;
+      ctx.beginPath();
+      ctx.roundRect(px + pad, py + pad, s - pad * 2, s - pad * 2, r);
+      ctx.fill();
+
+      // Outer neon border
+      ctx.strokeStyle = theme.wall;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Inner chamfered double-line
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(px + pad + 3, py + pad + 3, s - (pad + 3) * 2, s - (pad + 3) * 2, 3);
+      ctx.stroke();
+
+      // Top-edge specular highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(px + pad + 3, py + pad + 1, s - (pad + 3) * 2, 2);
+    }
+
+    function drawWarpPortal(x, y) {
+      const pulse = 0.6 + Math.sin(animTime * 7) * 0.35;
+      ctx.save();
+      ctx.fillStyle = `rgba(0, 229, 255, ${pulse * 0.45})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, tileSize * 0.16, tileSize * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBonusFruit(f) {
+      const cx = f.x * tileSize;
+      const cy = f.y * tileSize + Math.sin(animTime * 6) * 3;
+      const r = tileSize * 0.34;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.shadowColor = '#00ff9d';
+      ctx.shadowBlur = 10;
+
+      if (f.type === 'cherry') {
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-4, 0); ctx.quadraticCurveTo(0, -10, 5, -9); ctx.moveTo(4, 2); ctx.quadraticCurveTo(3, -7, 5, -9); ctx.stroke();
+        ctx.fillStyle = '#ff2a55';
+        ctx.beginPath(); ctx.arc(-4, 3, r * 0.55, 0, Math.PI * 2); ctx.arc(4, 4, r * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-5, 1.5, 1.8, 0, Math.PI * 2); ctx.arc(3, 2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+      } else if (f.type === 'strawberry') {
+        ctx.fillStyle = '#ff2a55';
+        ctx.beginPath(); ctx.moveTo(0, r); ctx.quadraticCurveTo(-r, -2, 0, -r * 0.7); ctx.quadraticCurveTo(r, -2, 0, r); ctx.fill();
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(-5, -r * 0.85, 10, 3);
+      } else if (f.type === 'peach') {
+        const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, r);
+        g.addColorStop(0, '#fff3b0'); g.addColorStop(1, '#fb923c');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(3, -r * 0.8, 5, 2.5, -0.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Arcade Diamond
+        ctx.fillStyle = '#00e5ff';
+        ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.85, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.85, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPacRunner(p, isRemote) {
+      const skin = PAC_SKINS[p.skin] || PAC_SKINS.gold;
+      const cx = p.x * tileSize, cy = p.y * tileSize;
+      const radius = tileSize * 0.44;
+      const dirAngle = (DIRS[p.dir] || DIRS.RIGHT).angle;
+      const mouthOpen = 0.08 + Math.abs(Math.sin(p.mouthPhase)) * 0.34;
+
+      // Glowing Motion Trail & Dash Afterimages
+      if (p.trail) {
+        p.trail.forEach((tr, idx) => {
+          const frac = (idx + 1) / p.trail.length;
+          ctx.fillStyle = skin.glow;
+          ctx.globalAlpha = frac * (tr.dash ? 0.38 : 0.14);
+          ctx.beginPath();
+          ctx.arc(tr.x * tileSize, tr.y * tileSize, radius * (0.55 + frac * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // Crackling Electric Aura when Powered Up
+      if (p.powerTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = Math.floor(animTime * 16) % 2 === 0 ? '#00e5ff' : '#ff2a85';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 + animTime * 6;
+          const rJit = radius * (1.25 + (i % 2 === 0 ? 0.22 : -0.05));
+          const x = cx + Math.cos(a) * rJit, y = cy + Math.sin(a) * rJit;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Respawn Shield Ring
+      if (p.shieldTimer > 0) {
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 3D Glossy Pac-Runner Sphere
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(dirAngle);
+
+      const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.35, radius * 0.1, 0, 0, radius);
+      grad.addColorStop(0, skin.light);
+      grad.addColorStop(0.55, skin.mid);
+      grad.addColorStop(1, skin.dark);
+
+      ctx.shadowColor = skin.glow;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, radius, mouthOpen * Math.PI, (2 - mouthOpen) * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+
+      // Expressive Glossy Eye
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(radius * 0.12, -radius * 0.45, radius * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(radius * 0.17, -radius * 0.49, radius * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Overhead Name & Emote (Online / 2P Local)
+      if (activeMode !== 'SOLO' || p.emoteTimer > 0) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 10px Orbitron, sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.fillText(p.name, cx + 1, cy - radius - 5);
+        ctx.fillStyle = skin.light;
+        ctx.fillText(p.name, cx, cy - radius - 6);
+
+        const activeEmote = isRemote ? ((Date.now() - (p.emoteTime || 0) < 3000) ? p.emote : '') : (p.emoteTimer > 0 ? p.emote : '');
+        if (activeEmote) {
+          ctx.fillStyle = 'rgba(8, 12, 26, 0.9)';
+          ctx.fillRect(cx - 28, cy - radius - 28, 56, 16);
+          ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 1.2;
+          ctx.strokeRect(cx - 28, cy - radius - 28, 56, 16);
+          ctx.fillStyle = '#ffd700'; ctx.font = 'bold 9px Orbitron, sans-serif';
+          ctx.fillText(activeEmote, cx, cy - radius - 17);
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawGhost(g) {
+      const cx = g.x * tileSize, cy = g.y * tileSize;
+      const r = tileSize * 0.44;
+      const dir = DIRS[g.dir] || DIRS.RIGHT;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (g.state !== 'EYES') {
+        const frightened = g.state === 'FRIGHTENED';
+        const flashWhite = frightened && Math.floor(animTime * 10) % 2 === 0;
+        const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.2);
+        if (frightened) {
+          bodyGrad.addColorStop(0, flashWhite ? '#ffffff' : '#60a5fa');
+          bodyGrad.addColorStop(1, flashWhite ? '#cbd5e1' : '#1d4ed8');
+        } else {
+          bodyGrad.addColorStop(0, g.light);
+          bodyGrad.addColorStop(0.55, g.color);
+          bodyGrad.addColorStop(1, g.dark);
+        }
+
+        ctx.shadowColor = frightened ? '#3b82f6' : g.color;
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = bodyGrad;
+
+        // Dome + Smooth Wavy Skirt
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.1, r, Math.PI, 0, false);
+        ctx.lineTo(r, r * 0.85);
+        const waves = 3;
+        for (let i = waves; i >= 0; i--) {
+          const wx = -r + (i / waves) * (r * 2);
+          const wy = r * 0.85 + Math.sin(g.skirtPhase + i * 2.1) * (r * 0.16);
+          ctx.lineTo(wx, wy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Jagged Worried Mouth when Frightened
+        if (frightened) {
+          ctx.strokeStyle = flashWhite ? '#1e3a8a' : '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.45, r * 0.32);
+          ctx.lineTo(-r * 0.22, r * 0.18);
+          ctx.lineTo(0, r * 0.32);
+          ctx.lineTo(r * 0.22, r * 0.18);
+          ctx.lineTo(r * 0.45, r * 0.32);
+          ctx.stroke();
+        }
+      }
+
+      // Expressive Tracking Eyes
+      const eyeOffsetX = r * 0.34;
+      const eyeY = -r * 0.15;
+      [-eyeOffsetX, eyeOffsetX].forEach(ex => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, r * 0.24, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = g.state === 'EYES' ? '#00e5ff' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(ex + dir.x * r * 0.1, eyeY + dir.y * r * 0.1, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       10. HUD, LIFECYCLE & CONTROLS
+       ========================================================================= */
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      const p1 = localPlayers[0];
+      if (p1) {
+        document.getElementById('hudP1Name').textContent = p1.name;
+        document.getElementById('hudP1Score').textContent = p1.score.toLocaleString();
+        document.getElementById('hudP1Lives').textContent = activeMode === 'ONLINE' ? '∞' : '●'.repeat(Math.max(0, p1.lives));
+        document.getElementById('hudP1DashBar').style.width = `${Math.max(0, (1 - p1.dashCooldown / 3.2) * 100)}%`;
+        const pwrWrap = document.getElementById('hudP1PowerWrap');
+        pwrWrap.classList.toggle('hidden', p1.powerTimer <= 0);
+        if (p1.powerTimer > 0) document.getElementById('hudP1PowerBar').style.width = `${(p1.powerTimer / 8) * 100}%`;
+        const cEl = document.getElementById('hudP1Combo');
+        cEl.classList.toggle('hidden', p1.combo < 2);
+        cEl.textContent = `x${p1.combo} COMBO`;
+      }
+
+      if (activeMode === 'LOCAL2P' && localPlayers[1]) {
+        const p2 = localPlayers[1];
+        document.getElementById('hudP2Score').textContent = p2.score.toLocaleString();
+        document.getElementById('hudP2Lives').textContent = '●'.repeat(Math.max(0, p2.lives));
+        document.getElementById('hudP2DashBar').style.width = `${Math.max(0, (1 - p2.dashCooldown / 3.2) * 100)}%`;
+        const pwrWrap2 = document.getElementById('hudP2PowerWrap');
+        pwrWrap2.classList.toggle('hidden', p2.powerTimer <= 0);
+        if (p2.powerTimer > 0) document.getElementById('hudP2PowerBar').style.width = `${(p2.powerTimer / 8) * 100}%`;
+      }
+    }
+
+    async function startGame(mode, roomCode = 'ARENA') {
+      sfx.init();
+      await leaveOnlineRoom();
+
+      activeMode = mode;
+      level = 1;
+      particles = [];
+      floatingTexts = [];
+      screenShake = 0;
+
+      buildMazeGrid();
+      createGhosts();
+
+      const callsign = document.getElementById('playerNameInput').value.trim().toUpperCase() || 'PAC_ACE';
+
+      document.getElementById('onlineRoomPill').classList.add('hidden');
+      document.getElementById('onlinePlayersPanel').classList.add('hidden');
+      document.getElementById('onlineEventFeed').classList.add('hidden');
+      document.getElementById('onlineEmoteBar').classList.add('hidden');
+      document.getElementById('hudP2Card').classList.add('hidden');
+
+      if (mode === 'LOCAL2P') {
+        localPlayers = [
+          createPacPlayer('p1', 'P1 GOLD', 'gold', 9, 15),
+          createPacPlayer('p2', 'P2 CYAN', 'cyan', 11, 15)
+        ];
+        document.getElementById('hudP2Card').classList.remove('hidden');
+        document.getElementById('controlsHintLeft').innerHTML = '<span class="text-amber-300 font-bold">P1:</span> WASD + L-Shift &bull; <span class="text-cyan-300 font-bold">P2:</span> Arrows + R-Shift/Enter';
+      } else {
+        localPlayers = [createPacPlayer('p1', callsign, selectedSkin, 10, 15)];
+        document.getElementById('controlsHintLeft').innerHTML = '<span class="text-amber-300 font-bold">WASD / ARROWS</span> Move &bull; <span class="text-cyan-300 font-bold">SHIFT</span> Speed Dash';
+        if (mode === 'ONLINE') await connectOnlineRoom(roomCode);
+      }
+
+      document.getElementById('startMenu').classList.add('hidden');
+      document.getElementById('gameOverMenu').classList.add('hidden');
+      document.getElementById('pauseMenu').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+
+      gameState = 'PLAYING';
+      updateHUD();
+    }
+
+    async function triggerGameOver(title, subtitle) {
+      if (gameState === 'GAMEOVER') return;
+      gameState = 'GAMEOVER';
+
+      const bestP = localPlayers.reduce((a, b) => (b.score > a.score ? b : a), localPlayers[0] || { name: 'PAC', score: 0, chomps: 0 });
+      document.getElementById('gameOverTitle').textContent = title;
+      document.getElementById('gameOverSubtitle').textContent = subtitle;
+      document.getElementById('endScore').textContent = bestP.score.toLocaleString();
+      document.getElementById('endLevel').textContent = level;
+      document.getElementById('endChomps').textContent = bestP.chomps || 0;
+
+      document.getElementById('hudOverlay').classList.add('hidden');
+      document.getElementById('pauseMenu').classList.add('hidden');
+      document.getElementById('gameOverMenu').classList.remove('hidden');
+
+      const top = await submitLeaderboardScore({
+        name: bestP.name,
+        score: bestP.score,
+        level,
+        mode: activeMode
+      });
+      renderLeaderboard('endLeaderboardBody', top, true);
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        document.getElementById('pauseModeLabel').textContent = `MODE: ${activeMode}${activeMode === 'ONLINE' ? ' (' + currentRoomCode + ')' : ''}`;
+        document.getElementById('pauseMenu').classList.remove('hidden');
+      } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('pauseMenu').classList.add('hidden');
+      }
+    }
+
+    async function returnToTitle() {
+      await leaveOnlineRoom();
+      gameState = 'MENU';
+      document.getElementById('hudOverlay').classList.add('hidden');
+      document.getElementById('pauseMenu').classList.add('hidden');
+      document.getElementById('gameOverMenu').classList.add('hidden');
+      document.getElementById('startMenu').classList.remove('hidden');
+      const rows = await loadLeaderboard();
+      renderLeaderboard('startLeaderboardBody', rows, false);
+    }
+
+    /* =========================================================================
+       11. RESPONSIVE CANVAS SCALING & INPUT LISTENERS
+       ========================================================================= */
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const topSafe = 96;
+      const bottomSafe = 44;
+      const availW = canvas.width - 28;
+      const availH = canvas.height - topSafe - bottomSafe;
+      tileSize = Math.max(14, Math.floor(Math.min(availW / COLS, availH / ROWS)));
+      mazeOffsetX = Math.floor((canvas.width - COLS * tileSize) / 2);
+      mazeOffsetY = Math.floor(topSafe + (availH - ROWS * tileSize) / 2);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && gameState === 'PLAYING') {
+        e.preventDefault();
+      }
+      if (e.code === 'Escape' && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+        togglePause();
+        return;
+      }
+      if (gameState !== 'PLAYING') return;
+
+      const p1 = localPlayers[0];
+      const p2 = localPlayers[1];
+
+      if (activeMode === 'LOCAL2P') {
+        if (e.code === 'KeyW') p1.nextDir = 'UP';
+        if (e.code === 'KeyS') p1.nextDir = 'DOWN';
+        if (e.code === 'KeyA') p1.nextDir = 'LEFT';
+        if (e.code === 'KeyD') p1.nextDir = 'RIGHT';
+        if (e.code === 'ShiftLeft') triggerDash(p1);
+
+        if (p2) {
+          if (e.code === 'ArrowUp') p2.nextDir = 'UP';
+          if (e.code === 'ArrowDown') p2.nextDir = 'DOWN';
+          if (e.code === 'ArrowLeft') p2.nextDir = 'LEFT';
+          if (e.code === 'ArrowRight') p2.nextDir = 'RIGHT';
+          if (e.code === 'ShiftRight' || e.code === 'Enter') triggerDash(p2);
+        }
+      } else if (p1) {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') p1.nextDir = 'UP';
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') p1.nextDir = 'DOWN';
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') p1.nextDir = 'LEFT';
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') p1.nextDir = 'RIGHT';
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash(p1);
+
+        if (activeMode === 'ONLINE') {
+          if (e.code === 'Digit1') triggerEmote('WAKA!');
+          if (e.code === 'Digit2') triggerEmote('RUN!');
+          if (e.code === 'Digit3') triggerEmote('POWER!');
+          if (e.code === 'Digit4') triggerEmote('GG!');
+        }
+      }
+    });
+
+    // Touch Swipe Support for Mobile
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      if (gameState !== 'PLAYING' || !localPlayers[0] || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.hypot(dx, dy) < 22) { triggerDash(localPlayers[0]); return; }
+      if (Math.abs(dx) > Math.abs(dy)) localPlayers[0].nextDir = dx > 0 ? 'RIGHT' : 'LEFT';
+      else localPlayers[0].nextDir = dy > 0 ? 'DOWN' : 'UP';
+    }, { passive: true });
+
+    // UI Bindings
+    document.querySelectorAll('.mode-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMode = btn.getAttribute('data-mode');
+        document.getElementById('panelOnline').classList.toggle('hidden', selectedMode !== 'ONLINE');
+        document.getElementById('panelLocal2P').classList.toggle('hidden', selectedMode !== 'LOCAL2P');
+        document.getElementById('panelSolo').classList.toggle('hidden', selectedMode !== 'SOLO');
+      });
+    });
+
+    document.querySelectorAll('.skin-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedSkin = btn.getAttribute('data-skin');
+      });
+    });
+
+    document.getElementById('quickJoinBtn').addEventListener('click', () => startGame('ONLINE', 'ARENA'));
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      copyText(code);
+      startGame('ONLINE', code);
+    });
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      if (code.length < 2) { showToast('Enter a 4-character room code!'); return; }
+      startGame('ONLINE', code);
+    });
+    document.getElementById('startLocal2PBtn').addEventListener('click', () => startGame('LOCAL2P'));
+    document.getElementById('startSoloBtn').addEventListener('click', () => startGame('SOLO'));
+
+    document.querySelectorAll('[data-emote]').forEach(btn => {
+      btn.addEventListener('click', () => triggerEmote(btn.getAttribute('data-emote')));
+    });
+
+    document.getElementById('copyRoomHudBtn').addEventListener('click', () => copyText(currentRoomCode));
+    document.getElementById('pauseBtn').addEventListener('click', togglePause);
+    document.getElementById('resumeBtn').addEventListener('click', togglePause);
+    document.getElementById('returnTitleBtn').addEventListener('click', returnToTitle);
+    document.getElementById('gameOverTitleBtn').addEventListener('click', returnToTitle);
+    document.getElementById('endAndSubmitBtn').addEventListener('click', () => triggerGameOver('RUN COMPLETE', 'Score submitted to the arcade leaderboard!'));
+    document.getElementById('playAgainBtn').addEventListener('click', () => startGame(activeMode, currentRoomCode));
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      const m = sfx.toggleMute();
+      document.getElementById('muteIcon').textContent = m ? '🔇' : '🔊';
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+
+    document.getElementById('howToPlayBtn').addEventListener('click', () => document.getElementById('howToPlayModal').classList.remove('hidden'));
+    document.getElementById('closeHowToBtn').addEventListener('click', () => document.getElementById('howToPlayModal').classList.add('hidden'));
+    document.getElementById('closeHowToBtn2').addEventListener('click', () => document.getElementById('howToPlayModal').classList.add('hidden'));
+
+    document.getElementById('openLeaderboardBtn').addEventListener('click', async () => {
+      document.getElementById('leaderboardModal').classList.remove('hidden');
+      const rows = await loadLeaderboard();
+      renderLeaderboard('modalLeaderboardBody', rows, true);
+    });
+    document.getElementById('closeLbModalBtn').addEventListener('click', () => document.getElementById('leaderboardModal').classList.add('hidden'));
+
+    window.addEventListener('beforeunload', () => leaveOnlineRoom());
+
+    function gameLoop(ts) {
+      const dt = (ts - lastFrameTime) / 1000 || 0.016;
+      lastFrameTime = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = async () => {
+      resizeCanvas();
+      buildMazeGrid();
+      createGhosts();
+      initFirebase();
+      const rows = await loadLeaderboard();
+      renderLeaderboard('startLeaderboardBody', rows, false);
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
